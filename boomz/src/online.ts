@@ -564,7 +564,7 @@ function lobbyRow(player: LobbyPlayer, index: number, host: boolean, self: boole
     skinButton.append(avatar);
     skinButton.addEventListener('click', () => {
       audio.playClick();
-      openCharacters(false);
+      openCharacters();
     });
     item.append(skinButton, name, character, status);
   } else {
@@ -1443,7 +1443,6 @@ required<HTMLButtonElement>('#leave-btn').addEventListener('click', () => {
 // ---- Parties contre des robots et tutoriel ----
 
 const coach = required<HTMLElement>('#coach');
-const welcomeDialog = required<HTMLDialogElement>('#welcome');
 
 const coachActions = required<HTMLElement>('#coach-actions');
 const coachQuit = required<HTMLButtonElement>('#coach-quit');
@@ -1575,14 +1574,6 @@ required<HTMLButtonElement>('#quit-confirm').addEventListener('click', () => {
   leaveGame();
 });
 required<HTMLButtonElement>('#quit-cancel').addEventListener('click', () => quitDialog.close());
-required<HTMLButtonElement>('#welcome-start').addEventListener('click', () => {
-  welcomeDialog.close();
-  playSolo(true);
-});
-required<HTMLButtonElement>('#welcome-skip').addEventListener('click', () => {
-  writeStorage(() => localStorage, TUTORIAL_KEY, '1');
-  welcomeDialog.close();
-});
 required<HTMLButtonElement>('#help-tutorial').addEventListener('click', () => {
   helpDialog.close();
   playSolo(true);
@@ -1843,9 +1834,6 @@ function renderAccessoryPicker(): void {
   );
 }
 
-/** Premier lancement : le tutoriel est proposé une fois le personnage choisi. */
-let pickingFirst = false;
-
 function storedCharacter(): number | null {
   const value = Number(readStorage(() => localStorage, CHARACTER_KEY));
   return readStorage(() => localStorage, CHARACTER_KEY) !== null && isCharacter(value) ? value : null;
@@ -1921,13 +1909,10 @@ function renderCharacterPicker(): void {
   setText(required<HTMLElement>('#characters-ok'), `Jouer ${info.name}`);
 }
 
-/** `first` : premier lancement, sans possibilité d'annuler. */
-function openCharacters(first: boolean): void {
-  pickingFirst = first;
+function openCharacters(): void {
   pickedCharacter = myCharacter();
   pickedSkin = mySkin();
   pickedAccessory = myAccessory();
-  required<HTMLButtonElement>('#characters-close').hidden = first;
   renderCharacterPicker();
   charactersDialog.showModal();
 }
@@ -1943,15 +1928,9 @@ required<HTMLButtonElement>('#characters-ok').addEventListener('click', () => {
     connection?.send({ type: 'skin', skin: pickedSkin });
     connection?.send({ type: 'accessory', accessory: pickedAccessory });
   }
-  if (pickingFirst && !readStorage(() => localStorage, TUTORIAL_KEY)) welcomeDialog.showModal();
-  pickingFirst = false;
 });
 required<HTMLButtonElement>('#characters-close').addEventListener('click', () => charactersDialog.close());
-// Premier lancement : pas de fermeture avec la touche Échap sans avoir choisi.
-charactersDialog.addEventListener('cancel', (event) => {
-  if (pickingFirst) event.preventDefault();
-});
-required<HTMLButtonElement>('#hero-change').addEventListener('click', () => openCharacters(false));
+required<HTMLButtonElement>('#hero-change').addEventListener('click', () => openCharacters());
 renderHeroRow();
 
 // ---- Démarrage ----
@@ -1979,19 +1958,15 @@ const intro =
     : null;
 // L'intro a posé son propre calque : le cache du chargement peut partir.
 document.querySelector('#launch-cover')?.remove();
-const afterIntro = intro ?? Promise.resolve();
 if (previous && resuming) {
   // Page rechargée en cours de partie : on reprend sa place.
   session = previous;
   resume(previous);
 } else if (invited) {
   showInvitation(invited);
-} else if (storedCharacter() === null) {
-  // Premier lancement (ou première fois avec les personnages) : choix du personnage, puis tutoriel.
-  void afterIntro.then(() => openCharacters(true));
-} else if (!readStorage(() => localStorage, TUTORIAL_KEY)) {
-  void afterIntro.then(() => welcomeDialog.showModal());
 }
+// Premier lancement : l'accueil, sans rien par-dessus. Le personnage par défaut
+// se change avec « Changer », le tutoriel se lance depuis « Comment jouer ? ».
 
 /** Arrivée par un lien d'invitation : « Rejoindre » devient l'action principale. */
 function showInvitation(code: string): void {
