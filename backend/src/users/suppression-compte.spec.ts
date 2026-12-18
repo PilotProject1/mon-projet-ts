@@ -26,12 +26,15 @@ describe('UsersService — suppression de compte', () => {
     const storage = { delete: jest.fn().mockResolvedValue(undefined) };
     const ordre: string[] = [];
     const billing = {
-      annulerAbonnementAvantSuppression: jest.fn(async () => {
+      annulerAbonnementAvantSuppression: jest.fn(() => {
         ordre.push('resiliation');
+        return Promise.resolve();
       }),
-      effacerClientStripe: jest.fn(async () => {
+      effacerClientStripe: jest.fn(() => {
         ordre.push('effacement');
-        if (overrides.effacementEchoue) throw new Error('Stripe injoignable');
+        return overrides.effacementEchoue
+          ? Promise.reject(new Error('Stripe injoignable'))
+          : Promise.resolve();
       }),
     };
     const service = new UsersService(prisma, storage as any, billing as any);

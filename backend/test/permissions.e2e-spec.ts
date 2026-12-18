@@ -267,6 +267,21 @@ describe('Cross-user permissions (e2e)', () => {
       expect(invoices.body).toEqual([]);
     });
 
+    it("blocks user B from moving their own invoice onto company A's client", async () => {
+      const clientB = await authed(app, userB.accessToken)
+        .post('/clients')
+        .send({ name: 'Client de B', email: 'client-b@example.com' })
+        .expect(201);
+      const invoiceB = await authed(app, userB.accessToken)
+        .post('/invoices')
+        .send({ clientId: clientB.body.id, total: 100, dueDate: '2026-09-01' })
+        .expect(201);
+      await authed(app, userB.accessToken)
+        .patch(`/invoices/${invoiceB.body.id}`)
+        .send({ clientId: clientAId })
+        .expect(403);
+    });
+
     it('a user with no company yet gets a clear 404 instead of a crash', async () => {
       const fresh = await registerUser(app, 'no-company');
       createdUserIds.push(fresh.userId);

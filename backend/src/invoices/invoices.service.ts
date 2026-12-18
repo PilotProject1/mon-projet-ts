@@ -94,7 +94,10 @@ export class InvoicesService {
   }
 
   async update(id: string, dto: UpdateInvoiceDto, userId: string) {
-    await this.findOne(id, userId);
+    const { companyId } = await this.findOne(id, userId);
+    if (dto.clientId) {
+      await this.assertClientBelongsToCompany(dto.clientId, companyId);
+    }
     const { dueDate, ...rest } = dto;
     const invoice = await this.prisma.invoice.update({
       where: { id },
