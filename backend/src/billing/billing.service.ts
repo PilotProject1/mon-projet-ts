@@ -23,11 +23,7 @@ import {
 
 /** Verdict du contrôle d'un tarif configuré. */
 export type StatutTarif =
-  | 'absent'
-  | 'conforme'
-  | 'introuvable'
-  | 'inactif'
-  | 'incoherent';
+  'absent' | 'conforme' | 'introuvable' | 'inactif' | 'incoherent';
 
 export interface ControleTarif {
   plan: PurchasablePlan;
@@ -306,7 +302,9 @@ export class BillingService implements OnApplicationBootstrap {
       }),
     );
     await this.syncSubscription(misAJour);
-    this.logger.log(`Abonnement ${abonnement.id} repris par le compte ${userId}`);
+    this.logger.log(
+      `Abonnement ${abonnement.id} repris par le compte ${userId}`,
+    );
     return { repris: true };
   }
 

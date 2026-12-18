@@ -147,9 +147,9 @@ describe('BillingService — reprise et changement d’offre', () => {
   describe('changement d’offre', () => {
     it('remplace le tarif de la ligne existante', async () => {
       const { service, update } = monter();
-      await expect(service.changerOffre('u1', 'pro', 'annuel')).resolves.toEqual(
-        { change: true },
-      );
+      await expect(
+        service.changerOffre('u1', 'pro', 'annuel'),
+      ).resolves.toEqual({ change: true });
       const params = update.mock.calls[0][1];
       expect(params.items).toEqual([{ id: 'si_1', price: 'price_pro_annuel' }]);
     });
